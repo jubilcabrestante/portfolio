@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dzypher social covers</title>
+<!--
+  Source for the Dzypher Facebook cover and YouTube banner, drawn in "The Cut" (see DESIGN.md).
+  Open with ?kind=facebook or ?kind=youtube; add &guides=1 to overlay each platform's crops and safe area.
+  render.ps1 (next to this file) screenshots both at full size with headless Chrome.
+-->
+<style>
+  @font-face {
+    font-family: "Archivo";
+    src: url("archivo-latin.woff2") format("woff2");
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+  }
+
+  :root {
+    --ink: #0e1117;
+    --rule: #262d38;
+    --haze: #9aa3b1;
+    --paper: #f5f7fa;
+    --teal: #2dd4bf;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); }
+  body {
+    font-family: "Archivo", sans-serif;
+    color: var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .stage { position: relative; overflow: hidden; background: var(--ink); }
+  .stage > * { position: absolute; }
+  canvas { inset: 0; }
+
+  /* TV view only: the name as outline type above the visible strip */
+  .ghost {
+    margin: 0;
+    font-weight: 850;
+    font-stretch: 125%;
+    text-transform: uppercase;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--rule);
+  }
+
+  /* a teal field whose top edge steps like the logo's Z channel, as the site's sections do */
+  .band { background: var(--teal); color: var(--ink); overflow: hidden; }
+  .band-row {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    font-weight: 850;
+    font-stretch: 120%;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .band-row svg { flex: none; width: 0.34em; height: 0.34em; margin: 0 0.55em; }
+
+  .copy { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    font-weight: 650;
+    font-stretch: 112%;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--haze);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .eyebrow svg { flex: none; width: 1.55em; height: 1.55em; }
+  h1 {
+    margin: 0;
+    font-weight: 850;
+    font-stretch: 114%;
+    text-transform: uppercase;
+    line-height: 0.86;
+    letter-spacing: -0.02em;
+  }
+  h1 > span { display: block; width: max-content; }
+  .teal { color: var(--teal); }
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    font-weight: 600;
+    font-stretch: 108%;
+    color: var(--haze);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .meta b { color: var(--paper); font-weight: 760; }
+  .meta svg { flex: none; width: 0.72em; height: 0.72em; color: var(--teal); }
+
+  .guide { border: 3px dashed; pointer-events: none; }
+  .guide i {
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    padding: 4px 8px;
+    font: 600 22px/1 system-ui, sans-serif;
+    font-style: normal;
+    background: rgb(0 0 0 / 0.7);
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <p class="ghost" id="ghost" hidden>Dzypher</p>
+    <div class="band" id="band" hidden><div class="band-row" id="bandRow"></div></div>
+    <canvas id="particles"></canvas>
+    <div class="copy" id="copy">
+      <div class="eyebrow" id="eyebrow">
+        <svg viewBox="34 34 111 112" aria-hidden="true">
+          <path d="M34 34H89A56 56 0 0 1 142.7 106H81L122.45 61.5H34Z" fill="#f5f7fa" />
+          <path d="M34 73H96L55 117H138.1A56 56 0 0 1 89 146H34Z" fill="#2dd4bf" />
+        </svg>
+        <span id="eyebrowText"></span>
+      </div>
+      <h1 id="headline">
+        <span>Web &amp; <span class="teal">mobile</span></span>
+        <span>apps that</span>
+        <span>work as one.</span>
+      </h1>
+      <div class="meta" id="meta">
+        <b>dzypher.dev</b>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h13l-8 9h15v7H4l8-9H2V4Z" fill="currentColor" /></svg>
+        iOS &amp; Android apps &nbsp;·&nbsp; Web apps &nbsp;·&nbsp; Backend
+      </div>
+    </div>
+  </div>
+
+<script>
+  // The mark's own geometry (180-unit grid), as in src/components/home/ParticleMark.tsx.
+  const UPPER = "M34 34H89A56 56 0 0 1 142.7 106H81L122.45 61.5H34Z";
+  const LOWER = "M34 73H96L55 117H138.1A56 56 0 0 1 89 146H34Z";
+  const BOX = { x: 34, y: 34, w: 111, h: 112 };
+  const CUT = { x: 41 / Math.hypot(41, 44), y: -44 / Math.hypot(41, 44) }; // up the Z diagonal
+  const PERP = { x: -CUT.y, y: CUT.x };
+  const PAPER = "#f5f7fa";
+  const TEAL = "#2dd4bf";
+  const GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h13l-8 9h15v7H4l8-9H2V4Z" fill="currentColor"/></svg>';
+
+  const KINDS = {
+    // Facebook Page cover: shown 820×312 on computers, 640×360 on phones. At 1640×856 both crops fit.
+    facebook: {
+      w: 1640, h: 856, seed: 7,
+      safe: { x: 59, y: 116, w: 1522, h: 624 },
+      crops: [
+        { label: "Computer crop (820×312)", x: 0, y: 116, w: 1640, h: 624, color: "#f59e0b" },
+        { label: "Phone crop (640×360)", x: 59, y: 0, w: 1522, h: 856, color: "#a78bfa" },
+      ],
+      eyebrow: ["Dzypher", "Palawan, Philippines"],
+      copy: { x: 140, y: 116, w: 870, h: 624 },
+      type: { eyebrow: 24, h1: 108, meta: 29, gapTop: 30, gapBottom: 36 },
+      mark: { cx: 1320, cy: 428, h: 404, cols: 40, split: 0.045, drift: 0.12, reach: 0.9 },
+    },
+    // YouTube banner: 2560×1440; the 1546×423 centre is visible on every device, the rest on TVs.
+    youtube: {
+      w: 2560, h: 1440, seed: 11,
+      safe: { x: 507, y: 508.5, w: 1546, h: 423 },
+      crops: [
+        { label: "Computer (full width)", x: 0, y: 508.5, w: 2560, h: 423, color: "#f59e0b" },
+        { label: "Tablet", x: 352.5, y: 508.5, w: 1855, h: 423, color: "#a78bfa" },
+      ],
+      eyebrow: ["Dzypher", "Software studio", "Palawan, Philippines"],
+      copy: { x: 557, y: 508.5, w: 1060, h: 423 },
+      type: { eyebrow: 25, h1: 100, meta: 29, gapTop: 22, gapBottom: 26 },
+      mark: { cx: 1838, cy: 720, h: 334, cols: 36, split: 0.045, drift: 0.12, reach: 1.4 },
+      ghost: { size: 400, y: 50 },
+      band: { y: 1110, zh: 120, zx: 0.36, size: 92, offset: -210, words: ["Web apps", "Mobile apps", "Dashboards", "Online stores", "APIs", "Admin tools"] },
+    },
+  };
+
+  const params = new URLSearchParams(location.search);
+  const kind = KINDS[params.get("kind")] ? params.get("kind") : "facebook";
+  const cfg = KINDS[kind];
+  const $ = (id) => document.getElementById(id);
+  const px = (n) => `${n}px`;
+
+  // small seeded generator so every render is identical
+  function rng(seed) {
+    return () => {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // set a single-line element's size, shrinking it until it fits the column
+  function fit(el, size, maxWidth) {
+    el.style.fontSize = px(size);
+    while (el.scrollWidth > maxWidth && size > 12) el.style.fontSize = px(--size);
+  }
+
+  function layout() {
+    const stage = $("stage");
+    stage.style.width = px(cfg.w);
+    stage.style.height = px(cfg.h);
+
+    const copy = $("copy");
+    Object.assign(copy.style, { left: px(cfg.copy.x), top: px(cfg.copy.y), width: px(cfg.copy.w), height: px(cfg.copy.h) });
+    $("eyebrowText").innerHTML = cfg.eyebrow.join(" &nbsp;·&nbsp; ");
+    fit($("eyebrow"), cfg.type.eyebrow, cfg.copy.w);
+    fit($("meta"), cfg.type.meta, cfg.copy.w);
+    $("meta").style.marginTop = px(cfg.type.gapBottom);
+    const h1 = $("headline");
+    h1.style.marginTop = px(cfg.type.gapTop);
+    h1.style.fontSize = px(cfg.type.h1);
+    // shrink the headline until its longest line fits the column
+    const widest = () => Math.max(...[...h1.children].map((s) => s.getBoundingClientRect().width));
+    let size = cfg.type.h1;
+    while (widest() > cfg.copy.w && size > 40) h1.style.fontSize = px(--size);
+
+    if (cfg.ghost) {
+      const g = $("ghost");
+      g.hidden = false;
+      g.style.fontSize = px(cfg.ghost.size);
+      g.style.top = px(cfg.ghost.y);
+      g.style.left = px((cfg.w - g.getBoundingClientRect().width) / 2);
+    }
+
+    if (cfg.band) {
+      const b = cfg.band;
+      const band = $("band");
+      band.hidden = false;
+      const zx = cfg.w * b.zx;
+      const zd = b.zh * 0.93; // the logo's channel angle
+      Object.assign(band.style, {
+        left: 0, top: px(b.y), width: px(cfg.w), height: px(cfg.h - b.y),
+        clipPath: `polygon(0 0, ${zx}px 0, ${zx - zd}px ${b.zh}px, 100% ${b.zh}px, 100% 100%, 0 100%)`,
+      });
+      const row = $("bandRow");
+      const words = [...b.words, ...b.words];
+      row.innerHTML = words.map((w) => `<span>${w}</span>${GLYPH}`).join("");
+      row.style.fontSize = px(b.size);
+      row.style.left = px(b.offset);
+      row.style.top = px(b.zh + (cfg.h - b.y - b.zh - b.size) / 2);
+    }
+  }
+
+  function textRects(pad) {
+    const els = [$("eyebrow"), ...$("headline").children, $("meta")];
+    return els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left - pad, r: r.right + pad, t: r.top - pad, b: r.bottom + pad };
+    });
+  }
+
+  // A still frame of the hero's particle mark: both halves slid apart along the Z cut,
+  // with a few particles still travelling in from each half's side.
+  function particles() {
+    const { w: W, h: H, mark: m } = cfg;
+    const canvas = $("particles");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    const scale = m.h / BOX.h;
+    const ox = m.cx - (BOX.x + BOX.w / 2) * scale;
+    const oy = m.cy - (BOX.y + BOX.h / 2) * scale;
+    const bx = Math.floor(BOX.x * scale + ox) - 1;
+    const by = Math.floor(BOX.y * scale + oy) - 1;
+    const bw = Math.ceil(BOX.w * scale) + 2;
+    const bh = Math.ceil(BOX.h * scale) + 2;
+
+    const off = document.createElement("canvas");
+    off.width = bw;
+    off.height = bh;
+    const o = off.getContext("2d", { willReadFrequently: true });
+    o.setTransform(scale, 0, 0, scale, ox - bx, oy - by);
+    o.fillStyle = "#ff0000";
+    o.fill(new Path2D(UPPER));
+    o.fillStyle = "#00ff00";
+    o.fill(new Path2D(LOWER));
+    const data = o.getImageData(0, 0, bw, bh).data;
+
+    const gap = m.h / m.cols;
+    const R = m.h / 2;
+    const split = m.h * m.split;
+    const rand = rng(cfg.seed);
+    const avoid = textRects(gap * 2.5);
+    const dots = [[], []];
+
+    for (let y = gap / 2; y < bh; y += gap) {
+      for (let x = gap / 2; x < bw; x += gap) {
+        const i = (Math.floor(y) * bw + Math.floor(x)) * 4;
+        const red = data[i], green = data[i + 1];
+        if (red < 128 && green < 128) continue;
+        const half = red > green ? 0 : 1;
+        const dir = half === 0 ? 1 : -1;
+        let x1 = bx + x + (rand() - 0.5) * gap * 0.3 + CUT.x * split * dir;
+        let y1 = by + y + (rand() - 0.5) * gap * 0.3 + CUT.y * split * dir;
+        let s = gap * (0.5 + rand() * 0.18);
+        let a = 1;
+        // particles on each half's leading edge are the likeliest to still be in flight
+        const lead = (((x1 - m.cx) * CUT.x + (y1 - m.cy) * CUT.y) / R) * dir;
+        if (rand() < m.drift * (0.15 + Math.max(0, lead) ** 1.4 * 1.6)) {
+          const along = R * (0.12 + -Math.log(1 - rand()) * m.reach);
+          const side = (rand() - 0.5) * along * 0.6;
+          x1 += CUT.x * along * dir + PERP.x * side;
+          y1 += CUT.y * along * dir + PERP.y * side;
+          a = Math.max(0.14, 1 - along / (R * m.reach * 3.4));
+          s *= 0.7 + 0.3 * a;
+          if (avoid.some((r) => x1 > r.l && x1 < r.r && y1 > r.t && y1 < r.b)) continue;
+        }
+        dots[half].push([x1, y1, s, a]);
+      }
+    }
+
+    for (const half of [0, 1]) {
+      ctx.fillStyle = half ? TEAL : PAPER;
+      for (const [x, y, s, a] of dots[half]) {
+        const size = Math.max(2, Math.round(s));
+        ctx.globalAlpha = a;
+        ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function guides() {
+    const stage = $("stage");
+    const boxes = [...cfg.crops, { label: "Safe area", ...cfg.safe, color: "#22c55e" }];
+    for (const g of boxes) {
+      const el = document.createElement("div");
+      el.className = "guide";
+      Object.assign(el.style, { left: px(g.x), top: px(g.y), width: px(g.w), height: px(g.h), borderColor: g.color, color: g.color });
+      el.innerHTML = `<i>${g.label}</i>`;
+      stage.append(el);
+    }
+  }
+
+  document.fonts.load('850 100px "Archivo"').then(() => document.fonts.ready).then(() => {
+    layout();
+    particles();
+    if (params.get("guides")) guides();
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body>
+</html>
