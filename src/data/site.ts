@@ -155,6 +155,90 @@ export const suki = {
   ],
 };
 
+export type SukiAppId = "perks" | "business";
+
+/**
+ * The two Suki apps in open testing on Google Play (not a production launch: say "open testing").
+ * Screens are the apps' own Play Store screenshots (store/screenshots/plain in each app repo); the shop
+ * and its customers are sample data. Screens showing Suki's real partner shops or a QR code are left out.
+ */
+export const sukiApps = {
+  status: "open testing",
+  summary:
+    "Two Kotlin Multiplatform apps on one Supabase backend. What a customer does in Suki Perks shows up in the shop’s Suki Business app, and what the shop does shows up in Suki Perks.",
+  apps: [
+    {
+      id: "perks",
+      name: "Suki Perks",
+      role: "Customer app",
+      play: "https://play.google.com/store/apps/details?id=com.zype.suki.customer",
+    },
+    {
+      id: "business",
+      name: "Suki Business",
+      role: "Shop app",
+      play: "https://play.google.com/store/apps/details?id=com.zype.suki.merchant",
+    },
+  ] satisfies { id: SukiAppId; name: string; role: string; play: string }[],
+  // Each step pairs what one app does with what the other app shows; `from` is the app that acts first.
+  steps: [
+    {
+      title: "Order ahead",
+      text: "A customer orders from the shop’s menu, and the order lands on the shop’s live board.",
+      from: "perks",
+      event: { label: "New order", icon: "receipt" },
+      screens: {
+        perks: {
+          src: "/assets/suki/screens/perks-shop.webp",
+          alt: "Suki Perks: a shop’s page and menu, with three items in the basket for ₱400",
+        },
+        business: {
+          src: "/assets/suki/screens/business-orders.webp",
+          alt: "Suki Business: the live order board, with today’s sales and new orders waiting to be accepted",
+        },
+      },
+    },
+    {
+      title: "Earn points",
+      text: "At checkout the shop scans the customer’s Suki QR or adds their number, and the points show up in the customer’s app.",
+      from: "business",
+      event: { label: "+40 pts", icon: "star" },
+      screens: {
+        perks: {
+          src: "/assets/suki/screens/perks-rewards.webp",
+          alt: "Suki Perks: the customer’s points at each shop and the rewards they can claim",
+        },
+        business: {
+          src: "/assets/suki/screens/business-checkout.webp",
+          alt: "Suki Business checkout: a ₱400 cash sale that earns 40 points when the customer’s Suki QR is scanned",
+        },
+      },
+    },
+    {
+      title: "Claim a reward",
+      text: "The customer trades 300 points for a halo-halo, and the shop accepts the claim at the counter.",
+      from: "perks",
+      event: { label: "Halo-halo claim", icon: "award" },
+      screens: {
+        perks: {
+          src: "/assets/suki/screens/perks-redeem.webp",
+          alt: "Suki Perks: claiming a regular halo-halo for 300 points",
+        },
+        business: {
+          src: "/assets/suki/screens/business-rewards.webp",
+          alt: "Suki Business: pending reward claims, including a free halo-halo for 300 points, with Accept and Reject buttons",
+        },
+      },
+    },
+  ] satisfies {
+    title: string;
+    text: string;
+    from: SukiAppId;
+    event: { label: string; icon: IconName };
+    screens: Record<SukiAppId, { src: string; alt: string }>;
+  }[],
+};
+
 export const tagaCuyo = {
   name: "Taga-Cuyo",
   kind: "Language learning",

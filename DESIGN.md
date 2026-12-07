@@ -150,7 +150,7 @@ The page is dark, kinetic, and confident. Ink is the ground; paper and teal arri
 Three colours carry the brand, the logo's own; everything else is a quieter step of ink.
 
 ### Primary
-- **Logo Teal** (#2dd4bf): The mobile half of the mark. Fills the primary action, selected chips, the Mobile tile, and the whole contact section. Text on it is always ink.
+- **Logo Teal** (#2dd4bf): The mobile half of the mark. Fills the primary action, selected chips, the Mobile tile, the Suki apps deck card, and the whole contact section. Text on it is always ink.
 - **Bright Teal** (#5eead4): Hover lift for teal surfaces.
 - **Deep Teal** (#0f766e): Teal at text-safe strength on paper (5.5:1); icons and accents on light grounds.
 
@@ -168,7 +168,7 @@ Three colours carry the brand, the logo's own; everything else is a quieter step
 ### Named Rules
 **The Two Halves Rule.** Paper and teal are the logo's halves. Use them as whole fields (a section, a tile, a card) on the ink ground, never as thin accents scattered across a neutral page.
 
-**The Product Frame Rule.** Recreated product interfaces keep their own palette inside their device frame (Suki's green lives only in the linked-devices demo and the Suki logo) and never leak onto Dzypher's surfaces.
+**The Product Frame Rule.** Recreated product interfaces and real app screens keep their own palette inside their device frame (Suki's green lives only in the linked-devices demo, the Suki apps card's phones, and the Suki logo) and never leak onto Dzypher's surfaces.
 
 ## Typography
 
@@ -200,7 +200,7 @@ A centred container of `min(100% - 2.5rem, 84rem)`, widening the gutter to 2rem 
 
 ## Elevation & Depth
 
-Flat by default: depth comes from colour fields, hairline rings, and motion, not shadow. The glass nav pill floats on blur and a hairline only. Shadows belong to physical objects inside illustrations: the browser and phone frames in the linked-devices demo, the phones in the Taga-Cuyo fan and the Mobile tile.
+Flat by default: depth comes from colour fields, hairline rings, and motion, not shadow. The glass nav pill floats on blur and a hairline only. Shadows belong to physical objects inside illustrations: the browser and phone frames in the linked-devices demo, the phones in the Suki apps card, the Taga-Cuyo fan and the Mobile tile.
 
 ### Shadow Vocabulary
 - **Browser frame** (`box-shadow: 0 0 0 1px rgb(14 17 23 / 0.07), 0 1.6em 3.6em -1.4em rgb(14 17 23 / 0.28), 0 0.6em 1.2em -0.6em rgb(14 17 23 / 0.12)`): the merchant console window.
@@ -246,6 +246,9 @@ The hero's logo as ~3,500 square particles sampled from the mark's own paths: pa
 
 ### Linked Devices (signature)
 A recreation of the Suki customer app (phone) and merchant console (browser) built from the real apps' layouts, labels, statuses, and palette, captioned as sample data. In the pinned story, scroll drives four stages: checkout, placing, the order landing in Recent Orders and Notifications with metrics updated by Suki's points rule, and the store accepting it as the phone's tracker advances.
+
+### Suki Apps Walkthrough
+The teal deck card between Suki and Taga-Cuyo. Two ink phone frames hold real Play Store screens (labelled as showing a sample shop): Suki Perks on the left, Suki Business on the right, one Z-step lower. Three steps (order ahead, earn points, claim a reward) each pair a customer screen with a shop screen. On each step an ink chip carries the event ("New order", "+40 pts", "Halo-halo claim") from the app that acted to the other, and that phone changes as it lands. Steps advance every 4.6s while in view, with a progress rail under the active one; a Pause control stops it, and choosing a step hands control to the visitor. Each phone has its own ink "Google Play" button (paper wipe on teal), named for its app and "open testing" for screen readers. Reduced motion shows the first pair still, with no chip and no auto-advance.
 
 ### Z-Cut Section
 Any section after the hero: overlaps the previous one by one step, clips its top into the channel shape, and slides the step sideways as it scrolls in.

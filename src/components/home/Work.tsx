@@ -6,12 +6,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import KineticTitle from "@/components/motion/KineticTitle";
 import Marquee from "@/components/motion/Marquee";
 import ZSection from "@/components/motion/ZSection";
-import { Icon } from "@/components/ui/Icon";
-import { suki, tagaCuyo } from "@/data/site";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { suki, sukiApps, tagaCuyo } from "@/data/site";
 import { cn } from "@/lib/utils";
 import { useReduced } from "@/components/motion/useReduced";
 
 const ease = [0.16, 1, 0.3, 1] as const;
+// case-study names: the Headline step of the type ramp
+const caseTitle = "text-[clamp(2rem,1.2rem+2.6vw,3.75rem)] font-[850] uppercase leading-[0.92] tracking-[-0.02em] [font-stretch:115%]";
 const bandWords = ["Web apps", "Mobile apps", "Dashboards", "Online stores", "APIs", "Admin tools"];
 
 function useTicker(ref: React.RefObject<HTMLElement | null>, count: number, interval: number) {
@@ -109,6 +111,194 @@ function SukiMap() {
   );
 }
 
+/* ---------- Suki Perks + Suki Business: one order, both sides of the counter ---------- */
+const STEP_MS = 4600;
+const HAND_OFF = 0.7; // seconds for an event to cross from one app to the other
+
+type Shot = { src: string; alt: string };
+
+function Screens({ shots, active, delay }: { shots: Shot[]; active: number; delay: number }) {
+  return (
+    <div className="w-full max-w-[13.5rem] rounded-[1.5rem] bg-ink p-[5px] shadow-[0_2.2em_4em_-1.6em_rgb(14_17_23/0.5),0_0.8em_1.6em_-0.8em_rgb(14_17_23/0.3)] md:max-w-[min(13.5rem,calc((80svh_-_19rem)_*_0.5625))]">
+      {/* isolate keeps the screens' stacking inside the phone, so the deck's dimming still covers them */}
+      <div className="relative isolate aspect-[9/16] overflow-hidden rounded-[1.2rem] bg-paper">
+        {shots.map((shot, i) => {
+          const on = i === active;
+          return (
+            <Image
+              key={shot.src}
+              src={shot.src}
+              alt={on ? shot.alt : ""}
+              aria-hidden={on ? undefined : true}
+              fill
+              sizes="(min-width: 768px) 216px, 40vw"
+              className={cn("object-cover", on ? "z-10 opacity-100" : "translate-y-3 opacity-0")}
+              style={{
+                // the new screen fades in over the old one, which leaves only once it is covered
+                transition: on
+                  ? `opacity 0.6s var(--ease-out-expo) ${delay}s, transform 0.8s var(--ease-out-expo) ${delay}s`
+                  : `opacity 0s linear ${delay + 0.8}s, transform 0s linear ${delay + 0.8}s`,
+              }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* the event that crosses from the app that acted to the app that receives it */
+function HandOff({ label, icon, rightward }: { label: string; icon: IconName; rightward: boolean }) {
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-[44%] z-20 flex justify-center"
+      initial={{ x: rightward ? "-25%" : "25%", opacity: 0 }}
+      animate={{ x: rightward ? "25%" : "-25%", opacity: [0, 1, 1, 0] }}
+      transition={{ x: { duration: HAND_OFF, ease }, opacity: { duration: HAND_OFF + 0.4, times: [0, 0.15, 0.7, 1] } }}
+    >
+      <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-[0.75rem] font-[800] text-paper">
+        <Icon name={icon} size={14} className="text-teal" />
+        {label}
+      </span>
+    </motion.div>
+  );
+}
+
+function SukiApps() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.35 });
+  const reduced = useReduced();
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const { apps, steps } = sukiApps;
+  const running = playing && inView && !reduced;
+  const current = steps[step];
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setTimeout(() => setStep((s) => (s + 1) % steps.length), STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [running, step, steps.length]);
+
+  // picking a step hands control to the visitor
+  const choose = (i: number) => {
+    setPlaying(false);
+    setStep(i);
+  };
+
+  return (
+    <div
+      ref={ref}
+      className="grid gap-10 md:col-span-2 md:h-full md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:grid-rows-[1fr_auto] md:gap-x-10 md:gap-y-6"
+    >
+      <div>
+        <h3 className={caseTitle}>
+          On Google Play<span className="sr-only">: Suki Perks and Suki Business</span>
+        </h3>
+        <p className="mt-3 text-[0.9375rem] font-semibold text-ink/75">Suki Perks and Suki Business, in open testing for Android</p>
+        {/* the fixed-height deck card only has room for this on taller screens */}
+        <p className="mt-6 max-w-[30rem] text-[1.0625rem] leading-relaxed text-ink/75 [@media(width>=48rem)_and_(height<56rem)]:hidden">
+          {sukiApps.summary}
+        </p>
+      </div>
+
+      <div className="md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">
+        <div className="relative isolate mx-auto grid max-w-[31rem] grid-cols-2 gap-x-5 sm:gap-x-10">
+          {apps.map((app, side) => (
+            <div key={app.id} className={cn("flex flex-col items-center", side === 1 && "translate-y-5 sm:translate-y-7")}>
+              <p className="mb-3 text-center text-[0.8125rem] leading-tight">
+                <span className="block font-[800]">{app.name}</span>
+                <span className="block font-semibold text-ink/70">{app.role}</span>
+              </p>
+              <Screens
+                shots={steps.map((s) => s.screens[app.id])}
+                active={step}
+                delay={reduced || current.from === app.id ? 0 : HAND_OFF * 0.9}
+              />
+              <a
+                href={app.play}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${app.name} on Google Play, ${sukiApps.status} (opens in a new tab)`}
+                className="btn btn-ink btn-sm mt-5"
+              >
+                Google Play <Icon name="arrowUpRight" size={16} />
+              </a>
+            </div>
+          ))}
+          {inView && !reduced && (
+            <HandOff key={step} label={current.event.label} icon={current.event.icon} rightward={current.from === "perks"} />
+          )}
+        </div>
+        <p className="mt-9 text-center text-[0.8125rem] text-ink/70">Real screens from both apps, shown with a sample shop.</p>
+      </div>
+
+      <div className="md:col-start-1 md:row-start-2">
+        <ol>
+          {steps.map((s, i) => {
+            const on = i === step;
+            return (
+              <li key={s.title}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => choose(i)}
+                  className={cn(
+                    "relative flex w-full items-baseline gap-3 py-2.5 text-left transition-opacity duration-300",
+                    on ? "opacity-100" : "opacity-50 hover:opacity-80",
+                  )}
+                >
+                  <span className="tabular text-[0.8125rem] font-[800]">0{i + 1}</span>
+                  <span className="text-[1.125rem] font-[800] leading-tight [font-stretch:108%]">{s.title}</span>
+                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden rounded-full bg-ink/15">
+                    {on && running && (
+                      <motion.span
+                        key={step}
+                        className="block h-full origin-left bg-ink"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: STEP_MS / 1000, ease: "linear" }}
+                      />
+                    )}
+                    {on && (!playing || reduced) && <span className="block h-full bg-ink" />}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {/* every caption shares one cell, so the block keeps the tallest one's height */}
+        <div className="mt-4 grid">
+          {steps.map((s, i) => (
+            <p
+              key={s.title}
+              aria-hidden={i === step ? undefined : true}
+              className={cn(
+                "col-start-1 row-start-1 max-w-[30rem] text-[0.9375rem] leading-relaxed text-ink/75 transition-opacity duration-500",
+                i === step ? "opacity-100" : "opacity-0",
+              )}
+            >
+              {s.text}
+            </p>
+          ))}
+        </div>
+        {!reduced && (
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            aria-label={playing ? "Pause the walkthrough" : "Play the walkthrough"}
+            className="mt-4 inline-flex items-center gap-2 text-[0.8125rem] font-semibold transition-opacity hover:opacity-70"
+          >
+            <Icon name={playing ? "pause" : "play"} size={14} />
+            {playing ? "Pause" : "Play"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Taga-Cuyo: two languages, one app ---------- */
 const PHRASES = [
   { lang: "Tagalog", text: "Magandang araw!" },
@@ -195,7 +385,7 @@ function DeckCard({ index, total, progress, tone, children }: CardProps) {
 function CaseText({ title, kind, summary, tags, note, muted }: { title: string; kind: string; summary: string; tags: string[]; note?: ReactNode; muted: string }) {
   return (
     <div className="flex h-full flex-col">
-      <h3 className="text-[clamp(2rem,1.2rem+2.6vw,3.75rem)] font-[850] uppercase leading-[0.92] tracking-[-0.02em] [font-stretch:115%]">{title}</h3>
+      <h3 className={caseTitle}>{title}</h3>
       <p className={cn("mt-3 text-[0.9375rem] font-semibold", muted)}>{kind}</p>
       <p className={cn("mt-6 max-w-[30rem] text-[1.0625rem] leading-relaxed", muted)}>{summary}</p>
       {note}
@@ -225,7 +415,7 @@ export default function Work() {
         </div>
 
         <div ref={deck} className="mt-10 grid gap-5 pb-[clamp(4rem,2rem+6vw,8rem)] md:mt-0 md:block md:gap-0">
-          <DeckCard index={0} total={2} progress={scrollYProgress} tone="paper">
+          <DeckCard index={0} total={3} progress={scrollYProgress} tone="paper">
             <CaseText
               title={suki.name}
               kind={suki.kind}
@@ -237,7 +427,11 @@ export default function Work() {
             <SukiMap />
           </DeckCard>
 
-          <DeckCard index={1} total={2} progress={scrollYProgress} tone="ink">
+          <DeckCard index={1} total={3} progress={scrollYProgress} tone="teal">
+            <SukiApps />
+          </DeckCard>
+
+          <DeckCard index={2} total={3} progress={scrollYProgress} tone="ink">
             <CaseText
               title={tagaCuyo.name}
               kind={tagaCuyo.kind}

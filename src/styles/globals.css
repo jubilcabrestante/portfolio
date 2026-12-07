@@ -293,6 +293,11 @@
     color: var(--color-ink);
   }
 
+  /* on a teal field a teal wipe would vanish into the ground, so ink buttons wipe paper there */
+  .on-teal .btn-ink::before {
+    background: var(--color-paper);
+  }
+
   .btn-sm {
     min-height: 2.5rem;
     padding: 0.6rem 1.05rem;

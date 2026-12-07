@@ -13,15 +13,15 @@ related_targets: []
 
 **Action:** start a project by email; the enquiry composer lets visitors tick what they need and prefills the email.
 
-**Proof:** the Suki platform (3 Kotlin Multiplatform apps + 3 Next.js apps on one Supabase backend) and Taga-Cuyo (Best Capstone Project Paper, PSU 2025).
+**Proof:** the Suki platform (3 Kotlin Multiplatform apps + 3 Next.js apps on one Supabase backend), Suki Perks and Suki Business in open testing on Google Play (real screens, linked), and Taga-Cuyo (Best Capstone Project Paper, PSU 2025).
 
-**Constraints:** no invented testimonials, client logos, or metrics. Suki screens are coded recreations from the real apps (labelled sample data). Sakayna is excluded; PCSD is confidential and never shown. Every animation has a reduced-motion path and pauses offscreen.
+**Constraints:** no invented testimonials, client logos, or metrics. The story's Suki screens are coded recreations from the real apps (labelled sample data); the Suki apps card shows real Play Store screens with a sample shop, and calls the apps "open testing", never launched. Sakayna is excluded; PCSD is confidential and never shown. Every animation has a reduced-motion path and pauses offscreen.
 
 **History:** the first build (category standard) was rejected by the owner the same day for having no animation and no unique design; the owner then chose The Cut from three overdrive directions.
 
 **Memorable moment:** the logo made of particles splits along its Z cut, and the phone + dashboard demo plays the order sync as you scroll.
 
-**Unresolved:** real Suki screenshots; an Open Graph image.
+**Unresolved:** an Open Graph image.
 
 ## Direction contract
 
